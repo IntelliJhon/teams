@@ -183,6 +183,17 @@ export function OrderSheet({ summary, orderNumber }: { summary: OrderSummary; or
             </div>
           )}
 
+          {p.pastedList && (
+            <div className="border-t border-black">
+              <div className="bg-[#e5e7eb] border-b border-black px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase">
+                Name list (as pasted)
+              </div>
+              <pre className="px-2 py-1 text-[9px] sm:text-[11px] font-mono whitespace-pre-wrap break-words text-gray-900">
+                {p.pastedList}
+              </pre>
+            </div>
+          )}
+
           {p.nameList.length > 0 && (
             <div className="px-2 py-1 bg-indigo-50 text-indigo-900 text-[9px] sm:text-[10px] font-bold border-t border-black">
               Name list: {p.nameList.length} players — see below

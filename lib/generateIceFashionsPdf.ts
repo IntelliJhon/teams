@@ -395,6 +395,40 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     y += h;
   };
 
+  // ── Name list exactly as pasted, line by line, over as many pages as needed ──
+  const drawPastedList = (p: ProductSummary) => {
+    if (!p.pastedList) return;
+    const title = `Name list (as pasted) · #${p.index} ${p.productType}`;
+    ensure(14);
+    sectionLabel(title);
+    doc.setFont("courier", "normal");
+    doc.setFontSize(8.5);
+    // The PDF font only has Latin letters: drop emojis / other scripts (they print as garbage)
+    const printable = (l: string) => l.replace(/\t/g, "    ").replace(/[^\x20-\x7E\xA0-\xFF]/g, "").replace(/\s+$/, "");
+    const lines = p.pastedList
+      .split(/\r?\n/)
+      .map(printable)
+      .flatMap((l) => (l.trim() ? (doc.splitTextToSize(l, WIDTH - 4) as string[]) : [" "]));
+    const lineH = 3.8;
+    let boxTop = y;
+    for (const line of lines) {
+      if (y + lineH > BOTTOM_LIMIT) {
+        // Close this page's box, continue on the next page
+        cell(LEFT, boxTop, WIDTH, y - boxTop + 1.5);
+        doc.addPage();
+        drawContinuedHeader();
+        sectionLabel(`${title} — continued`);
+        doc.setFont("courier", "normal");
+        doc.setFontSize(8.5);
+        boxTop = y;
+      }
+      doc.text(line, LEFT + 2, y + 3.2);
+      y += lineH;
+    }
+    cell(LEFT, boxTop, WIDTH, y - boxTop + 1.5);
+    y += 1.5;
+  };
+
   // ── Build the document ──
   drawFirstHeader();
 
@@ -420,6 +454,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     drawSpecsAndSizes(p);
     drawPrinting(p);
     drawFiles(p);
+    drawPastedList(p);
     if (p.nameList.length > 0) {
       ensure(6);
       cell(LEFT, y, WIDTH, 6, [238, 242, 255]);

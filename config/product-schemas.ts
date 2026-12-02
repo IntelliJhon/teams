@@ -144,6 +144,7 @@ export const FABRIC_OPTIONS: string[] = [
   "Honey-Sap",
   "Oc-Polo-Normal",
   "Pop-Knit",
+  "Sample Design",
 ];
 
 export const COLOUR_OPTIONS: string[] = [

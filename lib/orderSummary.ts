@@ -45,6 +45,7 @@ export interface ProductSummary {
   specs: SpecLine[];
   sizes: { size: string; quantity: number }[];
   nameList: PlayerDetail[]; // sorted by size, then number
+  pastedList: string; // name list pasted as text, printed exactly as pasted
   front?: PrintSide;
   back?: PrintSide;
   files: AttachedFile[];
@@ -74,6 +75,7 @@ const PRINT_FIELD_IDS = new Set([
   "backPrint",
   "backPrintType",
   "backPrintDescription",
+  "nameListText", // pasted name list: printed as its own block
 ]);
 
 const SIZE_ORDER = [...SIZE_OPTIONS, ...NUMERIC_SIZE_OPTIONS];
@@ -231,6 +233,7 @@ export function buildOrderSummary(customer: Partial<OrderHeader>, items: Product
       specs: buildSpecs(item),
       sizes,
       nameList: buildNameList(item),
+      pastedList: String(((item.fields || {}) as Record<string, unknown>).nameListText ?? "").replace(/\s+$/, ""),
       ...buildPrintSides(item),
       files,
     };

@@ -178,7 +178,10 @@ export default function AddProductContent() {
     const item: ProductLineItem = {
       lineId: existingItem?.lineId ?? uuidv4(),
       productType,
-      fields,
+      // The pasted name list only counts when there is a back print
+      fields: backKept
+        ? fields
+        : Object.fromEntries(Object.entries(fields).filter(([k]) => k !== "nameListText")),
       // Per-size player lists come from the master name list when it is in use
       sizeQuantities:
         backKept && nameList.length > 0
@@ -357,6 +360,22 @@ export default function AddProductContent() {
           onChange={setNameListFiles}
           onFilesPicked={importNameListFiles}
         />
+
+        {/* Pasted list: kept and printed exactly as pasted */}
+        <div className="mt-3">
+          <label className="block text-xs font-semibold text-gray-600 mb-1 px-1">
+            Or paste the name &amp; number list
+          </label>
+          <textarea
+            value={fields.nameListText ?? ""}
+            onChange={(e) => handleFieldChange("nameListText", e.target.value)}
+            rows={5}
+            maxLength={20000}
+            placeholder={"Paste the list here, e.g.\n10 RAHUL XL\n7 ARUN M"}
+            className="w-full bg-white border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-emerald-600 resize-y"
+          />
+          <p className="text-[11px] text-gray-500 px-1">Printed on the order form exactly as pasted.</p>
+        </div>
       </div>
     </div>
   );
