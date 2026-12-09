@@ -81,7 +81,7 @@ export function AdminLogin({ onLoggedIn }: { onLoggedIn: (me: { name: string }) 
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <form onSubmit={submit} className="w-full max-w-sm bg-white border border-gray-200 rounded-3xl shadow-sm p-6 space-y-4">
         <div>
-          <p className="text-xs font-bold tracking-widest text-emerald-700 uppercase">Ice Fashions</p>
+          <p className="text-xs font-bold tracking-widest text-emerald-700 uppercase">JRJ Cottons</p>
           <h1 className="text-xl font-bold text-gray-900">Admin panel</h1>
           <p className="text-sm text-gray-500 mt-1">Your name is saved with every change you make.</p>
         </div>
@@ -128,7 +128,7 @@ export function AdminHeader({ me, onLogout, back }: { me: { name: string }; onLo
               ← Orders
             </Link>
           )}
-          <span className="font-bold text-gray-900 truncate">Ice Fashions · Admin</span>
+          <span className="font-bold text-gray-900 truncate">JRJ Cottons · Admin</span>
         </div>
         <div className="flex items-center gap-3 text-sm">
           <Link href="/admin/settings" className="text-gray-600 hover:text-gray-900 font-semibold">

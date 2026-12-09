@@ -25,7 +25,7 @@ export async function GET(
     const doc = await generateIceFashionsPdf({ customer, items, baseUrl: new URL(req.url).origin });
     const arrayBuffer = doc.output("arraybuffer");
     const safeName = (customer.customerName || "FORM").replace(/[^a-zA-Z0-9_-]/g, "_");
-    const fileName = `ICE_FASHIONS_ORDER_${safeName}.pdf`;
+    const fileName = `JRJ_COTTONS_ORDER_${safeName}.pdf`;
 
     return new NextResponse(new Uint8Array(arrayBuffer), {
       status: 200,

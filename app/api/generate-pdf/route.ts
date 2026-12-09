@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
 
     const doc = await generateIceFashionsPdf({ customer, items });
     const arrayBuffer = doc.output("arraybuffer");
-    const fileName = `ICE_FASHIONS_ORDER_${(customer?.customerName || "FORM").replace(/\s+/g, "_")}.pdf`;
+    const fileName = `JRJ_COTTONS_ORDER_${(customer?.customerName || "FORM").replace(/\s+/g, "_")}.pdf`;
 
     return new NextResponse(arrayBuffer, {
       status: 200,
@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
     });
 
     const arrayBuffer = doc.output("arraybuffer");
-    const fileName = `ICE_FASHIONS_ORDER_${(name || "FORM").replace(/\s+/g, "_")}.pdf`;
+    const fileName = `JRJ_COTTONS_ORDER_${(name || "FORM").replace(/\s+/g, "_")}.pdf`;
 
     return new NextResponse(arrayBuffer, {
       status: 200,

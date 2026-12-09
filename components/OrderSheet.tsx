@@ -1,5 +1,6 @@
 "use client";
 
+import { COMPANY_ADDRESS, COMPANY_NAME } from "@/lib/generateIceFashionsPdf";
 import { OrderSummary, groupNamesBySize } from "@/lib/orderSummary";
 import { isPdfFile, previewSrc } from "@/lib/fileHelpers";
 
@@ -15,8 +16,9 @@ export function OrderSheet({ summary, orderNumber }: { summary: OrderSummary; or
 
         <div className="border-2 border-black rounded-lg px-2 sm:px-6 py-0.5 text-center">
           <span className="text-sm sm:text-lg font-black tracking-wider uppercase font-sans">
-            ICE FASHIONS
+            {COMPANY_NAME}
           </span>
+          <span className="block text-[7px] sm:text-[9px] leading-tight">{COMPANY_ADDRESS}</span>
         </div>
 
         <div className="bg-[#222222] text-white px-2 sm:px-3 py-1 text-[9px] sm:text-[11px] font-black tracking-wider uppercase whitespace-nowrap">

@@ -116,7 +116,7 @@ export default function ReviewPage() {
         <p className="text-sm text-gray-500 mt-1">
           {isEditing
             ? `Review changes to order #${editOrderId} before saving.`
-            : "Check everything before submitting or download your Ice Fashions form."}
+            : "Check everything before submitting or download your order form."}
         </p>
       </div>
 
@@ -129,7 +129,7 @@ export default function ReviewPage() {
             </svg>
           </div>
           <div>
-            <div className="text-sm font-bold text-emerald-950">Ice Fashions Order Form</div>
+            <div className="text-sm font-bold text-emerald-950">Order Form</div>
             <div className="text-xs text-emerald-700 font-medium">Download filled 1-page A4 PDF or preview on screen</div>
           </div>
         </div>

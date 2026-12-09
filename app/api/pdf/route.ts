@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": 'attachment; filename="ICE_FASHIONS_ORDER.pdf"',
+        "Content-Disposition": 'attachment; filename="JRJ_COTTONS_ORDER.pdf"',
       },
     });
   } catch (err: any) {

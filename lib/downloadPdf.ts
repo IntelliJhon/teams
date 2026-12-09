@@ -14,7 +14,7 @@ interface DownloadPdfOptions {
 
 export async function downloadIceFashionsPdf({ customer, items }: DownloadPdfOptions) {
   const safeName = (customer.customerName || "FORM").replace(/[^a-zA-Z0-9_-]/g, "_");
-  const fileName = `ICE_FASHIONS_ORDER_${safeName}.pdf`;
+  const fileName = `JRJ_COTTONS_ORDER_${safeName}.pdf`;
 
   // 1. Try Native Web Share API first (Fastest on supported mobile devices)
   if (typeof navigator !== "undefined" && navigator.canShare) {
@@ -25,8 +25,8 @@ export async function downloadIceFashionsPdf({ customer, items }: DownloadPdfOpt
 
       if (navigator.canShare({ files: [file] })) {
         await navigator.share({
-          title: "ICE FASHIONS Order Form",
-          text: `ICE FASHIONS Order Form for ${customer.customerName || "Customer"}`,
+          title: "JRJ Cottons Order Form",
+          text: `JRJ Cottons Order Form for ${customer.customerName || "Customer"}`,
           files: [file],
         });
         toast.success("Order Form PDF saved / shared!");

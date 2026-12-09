@@ -58,7 +58,7 @@ export function IceFashionsOrderForm({ onClose }: IceFashionsOrderFormProps) {
       <div className="print-hide w-full max-w-[760px] bg-white px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl shadow-xl mb-3 sticky top-2 z-10 border border-gray-200 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="font-bold text-gray-900 text-sm sm:text-base">
-            Ice Fashions Form
+            Order Form
           </span>
           <span className="text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full hidden sm:inline-block">
             A4 · {summary.products.length} product{summary.products.length === 1 ? "" : "s"}

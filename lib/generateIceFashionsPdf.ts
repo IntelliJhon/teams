@@ -51,6 +51,10 @@ async function resolveImageDataUrl(img: { url: string; thumbnail?: string }, bas
   }
 }
 
+// Official company name and address (printed at the top of the order form)
+export const COMPANY_NAME = "JRJ COTTONS INTERNATIONAL (P) LTD.";
+export const COMPANY_ADDRESS = "17/67, Areeckal Jn., Karukutty, Angamaly - Ernakulam, Kerala, 683576";
+
 // A4 portrait, millimetres
 const PAGE_H = 297;
 const LEFT = 14;
@@ -116,10 +120,10 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
   };
 
   const drawFirstHeader = () => {
-    setFont("bold", 22);
-    doc.text("ICE FASHIONS", 105, 14, { align: "center" });
+    setFont("bold", 17);
+    doc.text(COMPANY_NAME, 105, 13, { align: "center" });
     setFont("normal", 8.5);
-    doc.text("Kaniyapuram, Calicut Road, Edappal - 679576 | Mob: 8086863111", 105, 19, { align: "center" });
+    doc.text(`${COMPANY_ADDRESS} | Mob: 8086863111`, 105, 19, { align: "center" });
 
     // No. & Date bar
     cell(LEFT, 23, WIDTH, 8);
@@ -171,7 +175,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
 
   const drawContinuedHeader = () => {
     setFont("bold", 11);
-    doc.text("ICE FASHIONS", LEFT, 12);
+    doc.text(COMPANY_NAME, LEFT, 12);
     setFont("normal", 8, [90, 90, 90]);
     doc.text(`Order ${orderNumber} · ${summary.customerName || ""} (continued)`, RIGHT, 12, { align: "right" });
     doc.setDrawColor(0, 0, 0);
@@ -515,7 +519,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     doc.setPage(i);
     setFont("normal", 7.5, [120, 120, 120]);
     doc.text(`Page ${i} of ${pages}`, RIGHT, PAGE_H - 8, { align: "right" });
-    doc.text(`ICE FASHIONS · ${orderNumber}`, LEFT, PAGE_H - 8);
+    doc.text(`${COMPANY_NAME} · ${orderNumber}`, LEFT, PAGE_H - 8);
   }
   doc.setTextColor(0, 0, 0);
 
