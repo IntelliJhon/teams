@@ -139,12 +139,12 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     // Customer details, then From (and branch / marketing when picked)
     let lineY = 37;
     const labelled = (label: string, text: string, maxLines: number) => {
-      setFont("bold", 9);
+      setFont("bold", 12);
       doc.text(label, LEFT, lineY);
-      setFont("normal", 9);
-      const lines = (doc.splitTextToSize(text || "—", WIDTH - 22) as string[]).slice(0, maxLines);
-      doc.text(lines, LEFT + 22, lineY);
-      lineY += lines.length * 4 + 1.5;
+      setFont("normal", 12);
+      const lines = (doc.splitTextToSize(text || "—", WIDTH - 30) as string[]).slice(0, maxLines);
+      doc.text(lines, LEFT + 30, lineY);
+      lineY += lines.length * 5.4 + 1.8;
     };
     labelled(
       "CUSTOMER:",
@@ -193,10 +193,10 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
   };
 
   const sectionLabel = (text: string, x = LEFT, w = WIDTH) => {
-    cell(x, y, w, 5.5, GREY_FILL);
-    setFont("bold", 7.5);
-    doc.text(text.toUpperCase(), x + 2, y + 3.9);
-    y += 5.5;
+    cell(x, y, w, 7.4, GREY_FILL);
+    setFont("bold", 10.5);
+    doc.text(text.toUpperCase(), x + 2, y + 5.2);
+    y += 7.4;
   };
 
   // ── Specifications (left) + sizes (right), row by row ──
@@ -208,13 +208,13 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     const sizeW = WIDTH - specW;
 
     ensure(12);
-    cell(specX, y, specW, 5.5, GREY_FILL);
-    cell(sizeX, y, sizeW, 5.5, GREY_FILL);
-    setFont("bold", 7.5);
-    doc.text("SPECIFICATIONS", specX + 2, y + 3.9);
-    doc.text("SIZE", sizeX + 2, y + 3.9);
-    doc.text("QTY", RIGHT - 2, y + 3.9, { align: "right" });
-    y += 5.5;
+    cell(specX, y, specW, 7.4, GREY_FILL);
+    cell(sizeX, y, sizeW, 7.4, GREY_FILL);
+    setFont("bold", 10.5);
+    doc.text("SPECIFICATIONS", specX + 2, y + 5.2);
+    doc.text("SIZE", sizeX + 2, y + 5.2);
+    doc.text("QTY", RIGHT - 2, y + 5.2, { align: "right" });
+    y += 7.4;
 
     const sizeRows: { left: string; right: string; bold?: boolean }[] = [
       ...p.sizes.map((s) => ({ left: s.size, right: String(s.quantity) })),
@@ -225,20 +225,20 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
 
     for (let r = 0; r < rows; r++) {
       const spec = specs[r];
-      setFont("bold", 8);
+      setFont("bold", 11.5);
       const pic = spec?.imageUrl ? specImages.get(spec.imageUrl) : null;
       const picW = pic ? 22 : 0;
       const valueLines = spec ? (doc.splitTextToSize(spec.value, specW - labelW - 4 - picW) as string[]) : [];
-      const h = Math.max(pic ? 15 : 5.5, valueLines.length * 3.6 + 2);
+      const h = Math.max(pic ? 17 : 7.8, valueLines.length * 5 + 2.8);
       ensure(h);
 
       cell(specX, y, labelW, h);
       cell(specX + labelW, y, specW - labelW, h);
       if (spec) {
-        setFont("normal", 8, [60, 60, 60]);
-        doc.text(spec.label, specX + 2, y + 3.9);
-        setFont("bold", 8);
-        doc.text(valueLines, specX + labelW + 2, y + 3.9);
+        setFont("normal", 11.5, [60, 60, 60]);
+        doc.text(spec.label, specX + 2, y + 5.5);
+        setFont("bold", 11.5);
+        doc.text(valueLines, specX + labelW + 2, y + 5.5);
         if (pic) {
           // Fit the picture into a box at the right of the value cell, keeping its shape
           try {
@@ -259,10 +259,10 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
       cell(sizeX, y, sizeW, h, sizeRows[r]?.bold ? [243, 244, 246] : undefined);
       const sr = sizeRows[r];
       if (sr) {
-        setFont(sr.bold ? "bold" : "normal", 8);
-        doc.text(sr.left, sizeX + 2, y + 3.9);
-        setFont("bold", 8);
-        doc.text(sr.right, RIGHT - 2, y + 3.9, { align: "right" });
+        setFont(sr.bold ? "bold" : "normal", 11.5);
+        doc.text(sr.left, sizeX + 2, y + 5.5);
+        setFont("bold", 11.5);
+        doc.text(sr.right, RIGHT - 2, y + 5.5, { align: "right" });
       }
       y += h;
     }
@@ -277,7 +277,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     const sizeColW = 20;
     const perLine = 3;
     const colW = (WIDTH - sizeColW) / perLine;
-    const rowH = 5;
+    const rowH = 7.4;
 
     for (const g of groupNamesBySize(p.nameList)) {
       for (let i = 0; i < g.players.length; i += perLine) {
@@ -289,16 +289,16 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
         cell(LEFT, y, sizeColW, rowH);
         cell(LEFT + sizeColW, y, WIDTH - sizeColW, rowH);
         if (showSize) {
-          setFont("bold", 8);
-          doc.text(i === 0 ? `${g.size}  × ${g.players.length}` : `${g.size} (cont.)`, LEFT + 2, y + 3.5);
+          setFont("bold", 11.5);
+          doc.text(i === 0 ? `${g.size}  × ${g.players.length}` : `${g.size} (cont.)`, LEFT + 2, y + 5.2);
         }
         g.players.slice(i, i + perLine).forEach((pl, k) => {
           const x = LEFT + sizeColW + k * colW + 2;
-          setFont("bold", 8);
-          doc.text(pl.number || "–", x, y + 3.5);
-          setFont("normal", 8);
-          const name = doc.splitTextToSize((pl.name || "—").toUpperCase(), colW - 11) as string[];
-          doc.text(name[0] || "", x + 8, y + 3.5);
+          setFont("bold", 11.5);
+          doc.text(pl.number || "–", x, y + 5.2);
+          setFont("normal", 11.5);
+          const name = doc.splitTextToSize((pl.name || "—").toUpperCase(), colW - 14) as string[];
+          doc.text(name[0] || "", x + 11, y + 5.2);
         });
         y += rowH;
       }
@@ -316,12 +316,12 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     const badgeH = 14;
     const rowsNeeded = Math.max(...sides.map((s) => Math.ceil(s.images.length / perRow)));
     // Optional description under the print type, up to 6 lines per side
-    setFont("normal", 7.5);
+    setFont("normal", 10.5);
     const descLines = sides.map((s) =>
       s.description ? (doc.splitTextToSize(`Notes: ${s.description}`, colW - 4) as string[]).slice(0, 6) : []
     );
-    const descH = Math.max(0, ...descLines.map((l) => l.length)) * 3.3;
-    const imgTop = 11 + (descH ? descH + 1 : 0);
+    const descH = Math.max(0, ...descLines.map((l) => l.length)) * 4.6;
+    const imgTop = 15 + (descH ? descH + 1 : 0);
     const blockH = imgTop + rowsNeeded * (badgeH + 2) + (rowsNeeded ? 1 : 0);
     ensure(Math.min(blockH, BOTTOM_LIMIT - 25));
 
@@ -329,16 +329,16 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     sides.forEach((side, si) => {
       const x0 = LEFT + si * colW;
       cell(x0, top, colW, blockH);
-      setFont("bold", 8);
-      doc.text(`${side.side.toUpperCase()} PRINT: YES`, x0 + 2, top + 4.5);
+      setFont("bold", 11.5);
+      doc.text(`${side.side.toUpperCase()} PRINT: YES`, x0 + 2, top + 5.6);
       if (side.type) {
-        setFont("normal", 8);
+        setFont("normal", 11.5);
         const t = doc.splitTextToSize(`Type: ${side.type}`, colW - 4) as string[];
-        doc.text(t[0] || "", x0 + 2, top + 8.5);
+        doc.text(t[0] || "", x0 + 2, top + 11);
       }
       if (descLines[si].length) {
-        setFont("normal", 7.5, [55, 65, 81]);
-        doc.text(descLines[si], x0 + 2, top + 12.3);
+        setFont("normal", 10.5, [55, 65, 81]);
+        doc.text(descLines[si], x0 + 2, top + 15.6);
         doc.setTextColor(0, 0, 0);
       }
 
@@ -372,9 +372,9 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
 
         const tx = bx + photo + 2.6;
         const label = doc.splitTextToSize(img.position || `${side.side} #${idx + 1}`, badgeW - photo - 3.5) as string[];
-        setFont("bold", 7, [29, 78, 216]);
-        doc.text(label.slice(0, 2), tx, by + 4.6);
-        setFont("normal", 6, [37, 99, 235]);
+        setFont("bold", 9.5, [29, 78, 216]);
+        doc.text(label.slice(0, 2), tx, by + 4.8);
+        setFont("normal", 7, [37, 99, 235]);
         doc.text(isPdfFile(img) ? "Open PDF" : "Open photo", tx, by + badgeH - 2);
       });
       doc.setTextColor(0, 0, 0);
@@ -385,15 +385,15 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
 
   const drawFiles = (p: ProductSummary) => {
     if (p.files.length === 0) return;
-    const h = 4 + p.files.length * 4.5;
+    const h = 5 + p.files.length * 6.2;
     ensure(h);
     cell(LEFT, y, WIDTH, h);
     p.files.forEach((f, i) => {
-      const ty = y + 4 + i * 4.5;
-      setFont("bold", 7.5);
+      const ty = y + 5.3 + i * 6.2;
+      setFont("bold", 10.5);
       doc.text(`${f.label}:`, LEFT + 2, ty);
-      setFont("normal", 7.5, [29, 78, 216]);
-      doc.textWithLink(f.name, LEFT + 30, ty, { url: f.url });
+      setFont("normal", 10.5, [29, 78, 216]);
+      doc.textWithLink(f.name, LEFT + 40, ty, { url: f.url });
     });
     doc.setTextColor(0, 0, 0);
     y += h;
@@ -406,14 +406,14 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     ensure(14);
     sectionLabel(title);
     doc.setFont("courier", "normal");
-    doc.setFontSize(8.5);
+    doc.setFontSize(12);
     // The PDF font only has Latin letters: drop emojis / other scripts (they print as garbage)
     const printable = (l: string) => l.replace(/\t/g, "    ").replace(/[^\x20-\x7E\xA0-\xFF]/g, "").replace(/\s+$/, "");
     const lines = p.pastedList
       .split(/\r?\n/)
       .map(printable)
       .flatMap((l) => (l.trim() ? (doc.splitTextToSize(l, WIDTH - 4) as string[]) : [" "]));
-    const lineH = 3.8;
+    const lineH = 5.4;
     let boxTop = y;
     for (const line of lines) {
       if (y + lineH > BOTTOM_LIMIT) {
@@ -423,10 +423,10 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
         drawContinuedHeader();
         sectionLabel(`${title} — continued`);
         doc.setFont("courier", "normal");
-        doc.setFontSize(8.5);
+        doc.setFontSize(12);
         boxTop = y;
       }
-      doc.text(line, LEFT + 2, y + 3.2);
+      doc.text(line, LEFT + 2, y + 4.4);
       y += lineH;
     }
     cell(LEFT, boxTop, WIDTH, y - boxTop + 1.5);
@@ -449,11 +449,11 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     const specRows = Math.max(p.specs.length, p.sizes.length + 1);
     ensure(Math.min(12.5 + specRows * 5.8, 120));
     doc.setFillColor(...DARK_FILL);
-    doc.rect(LEFT, y, WIDTH, 7, "F");
-    setFont("bold", 10, [255, 255, 255]);
-    doc.text(`#${p.index}  ${p.productType.toUpperCase()}`, LEFT + 2.5, y + 4.9);
-    doc.text(`${p.totalQty} PCS`, RIGHT - 2.5, y + 4.9, { align: "right" });
-    y += 7;
+    doc.rect(LEFT, y, WIDTH, 9.5, "F");
+    setFont("bold", 13.5, [255, 255, 255]);
+    doc.text(`#${p.index}  ${p.productType.toUpperCase()}`, LEFT + 2.5, y + 6.4);
+    doc.text(`${p.totalQty} PCS`, RIGHT - 2.5, y + 6.4, { align: "right" });
+    y += 9.5;
 
     drawSpecsAndSizes(p);
     drawPrinting(p);
@@ -462,7 +462,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     if (p.nameList.length > 0) {
       ensure(6);
       cell(LEFT, y, WIDTH, 6, [238, 242, 255]);
-      setFont("bold", 8, [55, 48, 163]);
+      setFont("bold", 10.5, [55, 48, 163]);
       doc.text(`Name list: ${p.nameList.length} players — see "Name list · #${p.index}" after the signature`, LEFT + 2, y + 4.1);
       doc.setTextColor(0, 0, 0);
       y += 6;
@@ -471,32 +471,32 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
   }
 
   // Remarks + order total
-  setFont("normal", 8);
+  setFont("normal", 11.5);
   const remarkLines = doc.splitTextToSize(summary.remarks || "None", 118) as string[];
-  const remarksH = Math.max(16, 9 + remarkLines.length * 3.6);
+  const remarksH = Math.max(20, 12 + remarkLines.length * 5);
   ensure(remarksH + 14);
   cell(LEFT, y, 124, remarksH);
   cell(LEFT + 124, y, WIDTH - 124, remarksH, [243, 244, 246]);
-  setFont("bold", 8.5);
-  doc.text("SPECIAL NOTES / REMARKS:", LEFT + 2, y + 5);
-  setFont("normal", 8);
-  doc.text(remarkLines, LEFT + 2, y + 9.5);
-  setFont("bold", 7.5, [80, 80, 80]);
+  setFont("bold", 11.5);
+  doc.text("SPECIAL NOTES / REMARKS:", LEFT + 2, y + 6);
+  setFont("normal", 11.5);
+  doc.text(remarkLines, LEFT + 2, y + 12);
+  setFont("bold", 10, [80, 80, 80]);
   doc.text("TOTAL QUANTITY", LEFT + 124 + (WIDTH - 124) / 2, y + remarksH / 2 - 1.5, { align: "center" });
-  setFont("bold", 13);
+  setFont("bold", 17);
   doc.text(`${summary.grandTotal} PCS`, LEFT + 124 + (WIDTH - 124) / 2, y + remarksH / 2 + 4.5, { align: "center" });
   y += remarksH + 10;
 
   // Footer: Delivery Date & Name/Sign
-  setFont("bold", 9.5);
+  setFont("bold", 12);
   doc.text("Delivery Date", LEFT, y);
-  setFont("normal", 9.5);
-  doc.text(summary.deliveryDate || "—", 40, y);
+  setFont("normal", 12);
+  doc.text(summary.deliveryDate || "—", 44, y);
   doc.setLineWidth(0.4);
-  doc.line(38, y + 1, 95, y + 1);
-  setFont("bold", 9.5);
-  doc.text("NAME/SIGN", 115, y);
-  setFont("normal", 9.5);
+  doc.line(42, y + 1, 98, y + 1);
+  setFont("bold", 12);
+  doc.text("NAME/SIGN", 110, y);
+  setFont("normal", 12);
   doc.text(summary.signName || "", 140, y);
   doc.line(138, y + 1, RIGHT, y + 1);
   y += 8;

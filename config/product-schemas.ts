@@ -127,6 +127,7 @@ export const PRODUCT_TYPES = PRODUCT_CATALOG.map((p) => p.name);
 //  Shared Option Lists (from screenshots)
 // ─────────────────────────────────────────────
 export const FABRIC_OPTIONS: string[] = [
+  "Sample Design",
   "Lacoste",
   "Dot-Knit",
   "Selina",
@@ -144,7 +145,6 @@ export const FABRIC_OPTIONS: string[] = [
   "Honey-Sap",
   "Oc-Polo-Normal",
   "Pop-Knit",
-  "Sample Design",
 ];
 
 export const COLOUR_OPTIONS: string[] = [
