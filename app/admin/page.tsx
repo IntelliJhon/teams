@@ -151,7 +151,7 @@ export default function AdminOrdersPage() {
                 className="grid grid-cols-2 md:grid-cols-[1.3fr_1.6fr_1fr_0.8fr_1fr_1.1fr] gap-x-3 gap-y-1 px-4 py-3 border-b border-gray-100 last:border-b-0 hover:bg-emerald-50/40 text-sm"
               >
                 <span className="min-w-0">
-                  <span className="block font-bold text-gray-900 truncate">{o.orderId}</span>
+                  <span className="block font-bold text-gray-900 truncate">{o.orderNo ? `No. ${o.orderNo}` : o.orderId}</span>
                   <span className="block text-xs text-gray-500">{fmtDate(o.createdAt)}</span>
                 </span>
                 <span className="min-w-0 text-right md:text-left">

@@ -59,6 +59,16 @@ export default function AddProductContent() {
   const [sizeQuantities, setSizeQuantities] = useState<SizeQuantity[]>(
     existingItem?.sizeQuantities ?? [{ size: "M", quantity: 1 }]
   );
+  // Goal keeper pictures / PDFs (saved inside the product's fields as JSON)
+  const [gkFiles, setGkFiles] = useState<ProductImage[]>(() => {
+    try {
+      const raw = (existingItem?.fields as Record<string, string> | undefined)?.goalKeeperFiles;
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  });
   const [frontImages, setFrontImages] = useState<ProductImage[]>(
     existingItem?.frontImages ?? existingItem?.images ?? []
   );
@@ -178,10 +188,16 @@ export default function AddProductContent() {
     const item: ProductLineItem = {
       lineId: existingItem?.lineId ?? uuidv4(),
       productType,
-      // The pasted name list only counts when there is a back print
-      fields: backKept
-        ? fields
-        : Object.fromEntries(Object.entries(fields).filter(([k]) => k !== "nameListText")),
+      // The pasted name list only counts with a back print; goal keeper files only when GOAL KEEPER is YES
+      fields: Object.fromEntries(
+        Object.entries({
+          ...fields,
+          goalKeeperFiles:
+            fields.goalKeeper === "YES" && gkFiles.length
+              ? JSON.stringify(gkFiles.map((f) => ({ url: f.url, ...(f.name ? { name: f.name } : {}) })))
+              : "",
+        }).filter(([k, v]) => v !== "" && (backKept || k !== "nameListText"))
+      ) as typeof fields,
       // Per-size player lists come from the master name list when it is in use
       sizeQuantities:
         backKept && nameList.length > 0
@@ -283,6 +299,22 @@ export default function AddProductContent() {
         documentAccept=".pdf"
         hint="Add up to 10 photos or PDFs."
         error={errors.frontImages}
+      />
+    </div>
+  );
+
+  const gkUpload = (
+    <div className="-mt-1 mb-4 pl-3 border-l-2 border-emerald-200">
+      <ImageUpload
+        label="Goal Keeper Images / PDF (Optional)"
+        sublabel="Upload the goal keeper design"
+        maxFiles={10}
+        value={gkFiles}
+        onChange={setGkFiles}
+        allowDocuments
+        documentAccept=".pdf"
+        hint="Add up to 10 photos or PDFs."
+        buttonLabel="Upload image / PDF"
       />
     </div>
   );
@@ -597,6 +629,7 @@ export default function AddProductContent() {
                 <Fragment key={fieldDef.id}>
                   {renderField(fieldDef)}
                   {fieldDef.id === "frontPrint" && fields.frontPrint === "YES" && frontUpload}
+                  {fieldDef.id === "goalKeeper" && fields.goalKeeper === "YES" && gkUpload}
                   {fieldDef.id === "backPrint" && fields.backPrint === "YES" && backUpload}
                 </Fragment>
               ))}

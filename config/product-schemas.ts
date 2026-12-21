@@ -980,8 +980,11 @@ const baseProductSchemas: Record<string, FieldDef[]> = {
 const FRONT_PRINT_FIELDS = ["frontPrint", "printType", "printTypeOtherText"];
 const BACK_PRINT_FIELDS = ["backPrint", "backPrintType"];
 
+// Products that ask about a goal keeper kit (under Front Print)
+const GOAL_KEEPER_PRODUCTS = ["Jersey", "Shorts"];
+
 /** Adds an optional description box after the last Front Print / Back Print question of a product */
-function withPrintDescriptions(fields: FieldDef[]): FieldDef[] {
+function withPrintDescriptions(fields: FieldDef[], productName = ""): FieldDef[] {
   const out = [...fields];
   const addAfter = (group: string[], field: FieldDef) => {
     let last = -1;
@@ -997,6 +1000,22 @@ function withPrintDescriptions(fields: FieldDef[]): FieldDef[] {
     placeholder: "e.g. logo 3 inches, sponsor name in white, club motto under the logo",
     conditionalOn: { field: "frontPrint", value: "YES" },
   });
+  if (GOAL_KEEPER_PRODUCTS.includes(productName)) {
+    addAfter([...FRONT_PRINT_FIELDS, "frontPrintDescription"], {
+      id: "goalKeeper",
+      label: "GOAL KEEPER",
+      type: "select",
+      options: PRINT_YES_NO,
+      display: "chips",
+    });
+    addAfter(["goalKeeper"], {
+      id: "goalKeeperDescription",
+      label: "Goal keeper description (optional)",
+      type: "textarea",
+      placeholder: "e.g. 1 goal keeper jersey, green, number 1, size L",
+      conditionalOn: { field: "goalKeeper", value: "YES" },
+    });
+  }
   addAfter(BACK_PRINT_FIELDS, {
     id: "backPrintDescription",
     label: "Back print description (optional)",
@@ -1008,5 +1027,5 @@ function withPrintDescriptions(fields: FieldDef[]): FieldDef[] {
 }
 
 export const productSchemas: Record<string, FieldDef[]> = Object.fromEntries(
-  Object.entries(baseProductSchemas).map(([name, fields]) => [name, withPrintDescriptions(fields)])
+  Object.entries(baseProductSchemas).map(([name, fields]) => [name, withPrintDescriptions(fields, name)])
 );

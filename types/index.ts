@@ -46,6 +46,7 @@ export interface OrderHeader {
   marketingPerson?: string; // marketing team member (admin-managed list)
   fromName?: string; // printed as FROM on the order form
   signName?: string; // printed as NAME/SIGN on the order form
+  orderNo?: string; // order number 00001, 00002… given when the order is submitted
 }
 
 export interface ProductCatalogItem {

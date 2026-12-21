@@ -49,12 +49,12 @@ export async function sendOrderPdfToCustomer(
     name: process.env.CUSTOMER_PDF_TEMPLATE || "order_form_customer",
     language: { code: "en" },
     components: [
-      { type: "header", parameters: [{ type: "document", document: { link: url, filename: `${order.orderId}.pdf` } }] },
+      { type: "header", parameters: [{ type: "document", document: { link: url, filename: `${order.orderNo || order.orderId}.pdf` } }] },
       {
         type: "body",
         parameters: [
           { type: "text", text: text(order.customerName || "", "there") },
-          { type: "text", text: order.orderId },
+          { type: "text", text: order.orderNo || order.orderId },
           { type: "text", text: order.dispatchDate ? fmtDate(order.dispatchDate) : "Not set" },
         ],
       },
@@ -67,6 +67,7 @@ export async function sendOrderPdfToCustomer(
     headers: { "Content-Type": "application/json", "x-admin-key": key },
     body: JSON.stringify({
       orderId: order.orderId,
+      orderNo: order.orderNo || "",
       type: "customer_pdf",
       files: [{ url, name: `${order.orderId} order form.pdf` }],
       note: "Order form PDF sent to the customer on WhatsApp",

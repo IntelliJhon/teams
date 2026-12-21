@@ -144,6 +144,7 @@ export default function EditOrderContent() {
             marketingPerson: fetched.marketingPerson || "",
             fromName: fetched.fromName || "",
             signName: fetched.signName || "",
+            orderNo: fetched.orderNo || "",
           },
           cleanItems,
           orderId,

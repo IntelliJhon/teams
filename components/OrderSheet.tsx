@@ -119,12 +119,12 @@ export function OrderSheet({ summary, orderNumber }: { summary: OrderSummary; or
           </div>
 
           {/* Printing: only the sides that were selected */}
-          {(p.front || p.back) && (
+          {(p.front || p.back || p.goalKeeper) && (
             <div className={`grid ${p.front && p.back ? "grid-cols-1 sm:grid-cols-2 sm:divide-x" : "grid-cols-1"} divide-black border-b border-black last:border-b-0`}>
-              {[p.front, p.back].filter(Boolean).map((side) => (
+              {[p.front, p.back, p.goalKeeper].filter(Boolean).map((side) => (
                 <div key={side!.side} className="p-2">
                   <p className="font-bold uppercase text-[9px] sm:text-[10px] text-gray-900">
-                    {side!.side} Print: <span className="text-emerald-700">YES</span>
+                    {side!.side === "Goal Keeper" ? "Goal Keeper" : `${side!.side} Print`}: <span className="text-emerald-700">YES</span>
                     {side!.type && (
                       <span className="normal-case font-normal text-gray-800">
                         {" "}

@@ -75,7 +75,8 @@ function OrderDetail({ order, reload }: { order: AdminOrder; reload: () => Promi
         <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xl font-bold text-gray-900">{order.orderId}</h1>
+              <h1 className="text-xl font-bold text-gray-900">{order.orderNo ? `Order No. ${order.orderNo}` : order.orderId}</h1>
+              {order.orderNo && <span className="text-xs text-gray-400">{order.orderId}</span>}
               <span className={`px-2.5 py-0.5 rounded-full border text-xs font-bold ${statusStyle(order.status)}`}>
                 {order.status}
               </span>
@@ -138,7 +139,7 @@ function OrderDetail({ order, reload }: { order: AdminOrder; reload: () => Promi
         </div>
 
         <div className="bg-white border border-gray-200 rounded-2xl p-2 sm:p-4 overflow-x-auto">
-          <OrderSheet summary={summary} orderNumber={order.orderId} />
+          <OrderSheet summary={summary} orderNumber={order.orderNo || order.orderId} />
         </div>
       </div>
 
@@ -302,6 +303,7 @@ function DesignTeamCard({ order, reload }: { order: AdminOrder; reload: () => Pr
       const res = await postAction({
         orderId: order.orderId,
         type: "design_team",
+        orderNo: order.orderNo,
         status: ["Submitted", "Changes requested"].includes(order.status) ? "Designing" : "",
         files: [{ url: upData.secure_url, name: `${order.orderId} order form.pdf` }],
         note,
@@ -392,6 +394,7 @@ function DesignCard({
       const res = await postAction({
         orderId: order.orderId,
         type: "design",
+        orderNo: order.orderNo,
         version: nextVersion,
         status: notify ? "Design sent" : "Designing",
         files,

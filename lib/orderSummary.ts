@@ -26,7 +26,7 @@ function optionImage(fieldId: string, value: string): string | undefined {
 }
 
 export interface PrintSide {
-  side: "Front" | "Back";
+  side: "Front" | "Back" | "Goal Keeper";
   type?: string;
   description?: string;
   images: ProductImage[];
@@ -47,6 +47,7 @@ export interface ProductSummary {
   nameList: PlayerDetail[]; // sorted by size, then number
   pastedList: string; // name list pasted as text, printed exactly as pasted
   front?: PrintSide;
+  goalKeeper?: PrintSide;
   back?: PrintSide;
   files: AttachedFile[];
 }
@@ -75,6 +76,9 @@ const PRINT_FIELD_IDS = new Set([
   "backPrint",
   "backPrintType",
   "backPrintDescription",
+  "goalKeeper",
+  "goalKeeperDescription",
+  "goalKeeperFiles",
   "nameListText", // pasted name list: printed as its own block
 ]);
 
@@ -160,6 +164,24 @@ function buildSpecs(item: ProductLineItem): SpecLine[] {
   return specs;
 }
 
+/** Goal keeper kit (Jersey / Shorts): description + pictures / PDFs, when GOAL KEEPER is YES */
+function buildGoalKeeper(item: ProductLineItem): PrintSide | undefined {
+  const fields = (item.fields || {}) as Record<string, string | boolean | undefined>;
+  if (!isYes(fields.goalKeeper)) return undefined;
+  let images: ProductImage[] = [];
+  try {
+    const list = JSON.parse(String(fields.goalKeeperFiles || "[]"));
+    if (Array.isArray(list)) images = list.filter((f) => f && typeof f.url === "string");
+  } catch {
+    images = [];
+  }
+  return {
+    side: "Goal Keeper",
+    description: str(fields.goalKeeperDescription) || undefined,
+    images,
+  };
+}
+
 function buildPrintSides(item: ProductLineItem): { front?: PrintSide; back?: PrintSide } {
   const fields = (item.fields || {}) as Record<string, string | boolean | undefined>;
   const schema = productSchemas[item.productType] ?? [];
@@ -235,6 +257,7 @@ export function buildOrderSummary(customer: Partial<OrderHeader>, items: Product
       nameList: buildNameList(item),
       pastedList: String(((item.fields || {}) as Record<string, unknown>).nameListText ?? "").replace(/\s+$/, ""),
       ...buildPrintSides(item),
+      goalKeeper: buildGoalKeeper(item),
       files,
     };
   });

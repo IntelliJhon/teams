@@ -74,12 +74,14 @@ const DARK_FILL: RGB = [34, 34, 34];
 export async function generateIceFashionsPdf({ customer, items, baseUrl }: GeneratePdfProps): Promise<jsPDF> {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const summary = buildOrderSummary(customer, items);
-  const orderNumber = `IF-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  // Order number given at submit (00001…); a draft PDF before submitting has none yet
+  const orderNumber = customer.orderNo || `IF-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
   // Photos are fetched up front, in parallel
   const allImages: ProductImage[] = summary.products.flatMap((p) => [
     ...(p.front?.images ?? []),
     ...(p.back?.images ?? []),
+    ...(p.goalKeeper?.images ?? []),
   ]);
   const resolved = new Map<ProductImage, string | null>();
   // Option pictures (collar) by URL
@@ -306,8 +308,8 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
   };
 
   // ── Printing: selected sides only, photos with their position, each a link ──
-  const drawPrinting = (p: ProductSummary) => {
-    const sides = [p.front, p.back].filter(Boolean) as PrintSide[];
+  const drawPrinting = (p: ProductSummary, only?: PrintSide[]) => {
+    const sides = (only ?? [p.front, p.back]).filter(Boolean) as PrintSide[];
     if (sides.length === 0) return;
 
     const colW = WIDTH / sides.length;
@@ -330,7 +332,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
       const x0 = LEFT + si * colW;
       cell(x0, top, colW, blockH);
       setFont("bold", 11.5);
-      doc.text(`${side.side.toUpperCase()} PRINT: YES`, x0 + 2, top + 5.6);
+      doc.text(side.side === "Goal Keeper" ? "GOAL KEEPER: YES" : `${side.side.toUpperCase()} PRINT: YES`, x0 + 2, top + 5.6);
       if (side.type) {
         setFont("normal", 11.5);
         const t = doc.splitTextToSize(`Type: ${side.type}`, colW - 4) as string[];
@@ -457,6 +459,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
 
     drawSpecsAndSizes(p);
     drawPrinting(p);
+    if (p.goalKeeper) drawPrinting(p, [p.goalKeeper]);
     drawFiles(p);
     drawPastedList(p);
     if (p.nameList.length > 0) {

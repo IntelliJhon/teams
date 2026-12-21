@@ -65,7 +65,9 @@ export async function POST(req: NextRequest) {
     // After replying: send the order form PDF to the customer on WhatsApp
     const origin = new URL(req.url).origin;
     after(() =>
-      sendOrderPdfToCustomer(body, origin).catch((err) => console.error("[Customer PDF] failed:", err))
+      sendOrderPdfToCustomer({ ...body, orderNo: String(raw?.order_no || raw?.orderNo || "") }, origin).catch((err) =>
+        console.error("[Customer PDF] failed:", err)
+      )
     );
 
     return NextResponse.json({

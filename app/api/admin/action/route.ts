@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
         {
           type: "body",
           parameters: [
-            { type: "text", text: orderId },
+            { type: "text", text: String(b?.orderNo || "") || orderId },
             { type: "text", text: from },
             { type: "text", text: text(String(b?.customerName || ""), "-") },
             { type: "text", text: fmtDate(String(b?.dispatchDate || "")) },
@@ -147,6 +147,7 @@ export async function POST(req: NextRequest) {
         message,
         link,
         imageUrl,
+        orderNo: String(b?.orderNo || ""),
         // New remarks for the order (type "remarks"); n8n writes them to the Order sheet
         ...(type === "remarks" ? { remarks: String(b?.remarks ?? "").slice(0, 2000) } : {}),
         ...(whatsapp.length ? { whatsapp } : {}),

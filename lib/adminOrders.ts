@@ -28,6 +28,7 @@ export interface AdminOrder {
   marketingPerson: string;
   fromName: string;
   signName: string;
+  orderNo: string; // 00001… (empty for orders made before numbering started)
   createdAt: string; // ISO, from the ORD-<timestamp> id when the sheet has no created_at
   lastEdited: string;
   items: ProductLineItem[];
@@ -142,6 +143,7 @@ export function buildAdminOrders(data: { orders?: Row[]; items?: Row[]; activity
         marketingPerson: str(o.marketing_person),
         fromName: str(o.from_name),
         signName: str(o.sign_name),
+        orderNo: str(o.order_no) ? str(o.order_no).padStart(5, "0") : "",
         editToken: str(o.edit_token),
         createdAt: str(o.created_at) || createdFromId(orderId),
         lastEdited: str(o.last_edited),
@@ -186,6 +188,7 @@ export function headerOfOrder(o: AdminOrder) {
     marketingPerson: o.marketingPerson,
     fromName: o.fromName,
     signName: o.signName,
+    orderNo: o.orderNo,
   };
 }
 

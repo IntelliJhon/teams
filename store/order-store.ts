@@ -13,6 +13,7 @@ interface OrderState {
   marketingPerson: string;
   fromName: string;
   signName: string;
+  orderNo: string;
 
   // ── Cart ────────────────────────────────────
   items: ProductLineItem[];
@@ -49,6 +50,7 @@ const initialState = {
   marketingPerson: "",
   fromName: "",
   signName: "",
+  orderNo: "",
   items: [],
   draft: null,
   editOrderId: null,
@@ -110,6 +112,7 @@ export const useOrderStore = create<OrderState>()(
           marketingPerson: header.marketingPerson ?? "",
           fromName: header.fromName ?? "",
           signName: header.signName ?? "",
+          orderNo: header.orderNo ?? "",
           items,
           editOrderId: orderId,
           editToken: token,
@@ -146,5 +149,6 @@ export function headerOf(s: OrderHeader): OrderHeader {
     marketingPerson: s.marketingPerson,
     fromName: s.fromName,
     signName: s.signName,
+    orderNo: s.orderNo,
   };
 }
