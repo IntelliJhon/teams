@@ -65,6 +65,8 @@ export interface OrderSummary {
   remarks: string;
   products: ProductSummary[];
   grandTotal: number;
+  totalLabel: string; // "7 SETS", or "14 PCS" when jerseys and shorts don't match up
+  totalDetail: string; // "7 JERSEY + 7 SHORTS"; empty for a single product type
 }
 
 // Print answers have their own section, so they're kept out of the spec list
@@ -275,6 +277,7 @@ export function buildOrderSummary(customer: Partial<OrderHeader>, items: Product
     remarks: customer.remarks || "",
     products,
     grandTotal: products.reduce((sum, p) => sum + p.totalQty, 0),
+    ...buildTotals(products),
   };
 }
 
@@ -300,4 +303,48 @@ export function groupNamesBySize(list: PlayerDetail[]): { size: string; players:
     else groups.push({ size, players: [p] });
   }
   return groups;
+}
+
+export const countLabel = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Order total: equal numbers of jerseys and shorts are counted as sets */
+export function buildTotals(products: ProductSummary[]): { totalLabel: string; totalDetail: string } {
+  const byType = new Map<string, number>();
+  for (const p of products) byType.set(p.productType, (byType.get(p.productType) ?? 0) + p.totalQty);
+  const total = products.reduce((sum, p) => sum + p.totalQty, 0);
+  const jerseys = byType.get("Jersey") ?? 0;
+  const shorts = byType.get("Shorts") ?? 0;
+  const totalDetail =
+    byType.size > 1 ? [...byType].map(([type, qty]) => `${qty} ${type.toUpperCase()}`).join(" + ") : "";
+  if (jerseys > 0 && jerseys === shorts) {
+    const rest = total - jerseys - shorts;
+    return { totalLabel: countLabel(jerseys, "SET", "SETS") + (rest ? ` + ${rest} PCS` : ""), totalDetail };
+  }
+  return { totalLabel: `${total} PCS`, totalDetail };
+}
+
+/**
+ * Puts each Jersey with its Shorts so they print side by side: same quantity first, then
+ * whatever is left in the order it was entered. Everything else stays on its own.
+ */
+export function groupSets(products: ProductSummary[]): ProductSummary[][] {
+  const shorts = products.filter((p) => p.productType === "Shorts");
+  const partner = new Map<ProductSummary, ProductSummary>();
+  const taken = new Set<ProductSummary>();
+  const jerseys = products.filter((p) => p.productType === "Jersey");
+  const pair = (matches: (j: ProductSummary, s: ProductSummary) => boolean) => {
+    for (const j of jerseys) {
+      if (partner.has(j)) continue;
+      const found = shorts.find((x) => !taken.has(x) && matches(j, x));
+      if (found) {
+        partner.set(j, found);
+        taken.add(found);
+      }
+    }
+  };
+  pair((j, x) => j.totalQty === x.totalQty);
+  pair(() => true);
+  return products
+    .filter((p) => !taken.has(p))
+    .map((p) => (partner.has(p) ? [p, partner.get(p)!] : [p]));
 }

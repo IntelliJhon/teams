@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import { OrderHeader, ProductImage, ProductLineItem } from "@/types";
-import { buildOrderSummary, groupNamesBySize, PrintSide, ProductSummary } from "@/lib/orderSummary";
+import { buildOrderSummary, countLabel, groupNamesBySize, groupSets, PrintSide, ProductSummary } from "@/lib/orderSummary";
 import { isPdfFile, pdfPreviewUrl } from "@/lib/fileHelpers";
 
 interface GeneratePdfProps {
@@ -237,7 +237,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
       cell(specX, y, labelW, h);
       cell(specX + labelW, y, specW - labelW, h);
       if (spec) {
-        setFont("normal", 11.5, [60, 60, 60]);
+        setFont("normal", 11.5);
         doc.text(spec.label, specX + 2, y + 5.5);
         setFont("bold", 11.5);
         doc.text(valueLines, specX + labelW + 2, y + 5.5);
@@ -298,13 +298,48 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
           const x = LEFT + sizeColW + k * colW + 2;
           setFont("bold", 11.5);
           doc.text(pl.number || "–", x, y + 5.2);
-          setFont("normal", 11.5);
+          setFont("bold", 11.5);
           const name = doc.splitTextToSize((pl.name || "—").toUpperCase(), colW - 14) as string[];
           doc.text(name[0] || "", x + 11, y + 5.2);
         });
         y += rowH;
       }
     }
+  };
+
+  /** One photo / PDF tile with its position, linked to the full file */
+  const drawTile = (side: PrintSide, img: ProductImage, idx: number, bx: number, by: number, badgeW: number, badgeH: number) => {
+    doc.setFillColor(243, 248, 255);
+    doc.setDrawColor(147, 197, 253);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(bx, by, badgeW, badgeH, 1.2, 1.2, "FD");
+    if (img.url) doc.link(bx, by, badgeW, badgeH, { url: img.url });
+
+    const photo = badgeH - 2.4;
+    const data = resolved.get(img);
+    if (data) {
+      try {
+        const format = (data.includes("image/png") ? "PNG" : "JPEG") as "PNG" | "JPEG";
+        doc.addImage(data, format, bx + 1.2, by + 1.2, photo, photo);
+      } catch (e) {
+        console.warn(`Could not add ${side.side} photo to PDF:`, e);
+      }
+    } else if (isPdfFile(img)) {
+      doc.setFillColor(254, 226, 226);
+      doc.rect(bx + 1.2, by + 1.2, photo, photo, "F");
+      setFont("bold", 7, [185, 28, 28]);
+      doc.text("PDF", bx + 1.2 + photo / 2, by + 1.2 + photo / 2 + 1.2, { align: "center" });
+    } else {
+      doc.setFillColor(224, 231, 255);
+      doc.rect(bx + 1.2, by + 1.2, photo, photo, "F");
+    }
+
+    const tx = bx + photo + 2.6;
+    const label = doc.splitTextToSize(img.position || `${side.side} #${idx + 1}`, badgeW - photo - 3.5) as string[];
+    setFont("bold", 9.5, [29, 78, 216]);
+    doc.text(label.slice(0, 2), tx, by + 4.8);
+    setFont("normal", 7, [37, 99, 235]);
+    doc.text(isPdfFile(img) ? "Open PDF" : "Open photo", tx, by + badgeH - 2);
   };
 
   // ── Printing: selected sides only, photos with their position, each a link ──
@@ -339,7 +374,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
         doc.text(t[0] || "", x0 + 2, top + 11);
       }
       if (descLines[si].length) {
-        setFont("normal", 10.5, [55, 65, 81]);
+        setFont("normal", 10.5);
         doc.text(descLines[si], x0 + 2, top + 15.6);
         doc.setTextColor(0, 0, 0);
       }
@@ -347,37 +382,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
       side.images.forEach((img, idx) => {
         const bx = x0 + 2 + (idx % perRow) * (badgeW + 2);
         const by = top + imgTop + Math.floor(idx / perRow) * (badgeH + 2);
-        doc.setFillColor(243, 248, 255);
-        doc.setDrawColor(147, 197, 253);
-        doc.setLineWidth(0.3);
-        doc.roundedRect(bx, by, badgeW, badgeH, 1.2, 1.2, "FD");
-        if (img.url) doc.link(bx, by, badgeW, badgeH, { url: img.url });
-
-        const photo = badgeH - 2.4;
-        const data = resolved.get(img);
-        if (data) {
-          try {
-            const format = (data.includes("image/png") ? "PNG" : "JPEG") as "PNG" | "JPEG";
-            doc.addImage(data, format, bx + 1.2, by + 1.2, photo, photo);
-          } catch (e) {
-            console.warn(`Could not add ${side.side} photo to PDF:`, e);
-          }
-        } else if (isPdfFile(img)) {
-          doc.setFillColor(254, 226, 226);
-          doc.rect(bx + 1.2, by + 1.2, photo, photo, "F");
-          setFont("bold", 7, [185, 28, 28]);
-          doc.text("PDF", bx + 1.2 + photo / 2, by + 1.2 + photo / 2 + 1.2, { align: "center" });
-        } else {
-          doc.setFillColor(224, 231, 255);
-          doc.rect(bx + 1.2, by + 1.2, photo, photo, "F");
-        }
-
-        const tx = bx + photo + 2.6;
-        const label = doc.splitTextToSize(img.position || `${side.side} #${idx + 1}`, badgeW - photo - 3.5) as string[];
-        setFont("bold", 9.5, [29, 78, 216]);
-        doc.text(label.slice(0, 2), tx, by + 4.8);
-        setFont("normal", 7, [37, 99, 235]);
-        doc.text(isPdfFile(img) ? "Open PDF" : "Open photo", tx, by + badgeH - 2);
+        drawTile(side, img, idx, bx, by, badgeW, badgeH);
       });
       doc.setTextColor(0, 0, 0);
       doc.setDrawColor(0, 0, 0);
@@ -401,20 +406,26 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     y += h;
   };
 
+  /** Pasted list as printable lines for a width (set the font first) */
+  const pastedLines = (p: ProductSummary, width: number): string[] => {
+    if (!p.pastedList) return [];
+    // The PDF font only has Latin letters: drop emojis / other scripts (they print as garbage)
+    const printable = (l: string) => l.replace(/\t/g, "    ").replace(/[^\x20-\x7E\xA0-\xFF]/g, "").replace(/\s+$/, "");
+    return p.pastedList
+      .split(/\r?\n/)
+      .map(printable)
+      .flatMap((l) => (l.trim() ? (doc.splitTextToSize(l, width) as string[]) : [" "]));
+  };
+
   // ── Name list exactly as pasted, line by line, over as many pages as needed ──
   const drawPastedList = (p: ProductSummary) => {
     if (!p.pastedList) return;
     const title = `Name list (as pasted) · #${p.index} ${p.productType}`;
     ensure(14);
     sectionLabel(title);
-    doc.setFont("courier", "normal");
+    doc.setFont("courier", "bold");
     doc.setFontSize(12);
-    // The PDF font only has Latin letters: drop emojis / other scripts (they print as garbage)
-    const printable = (l: string) => l.replace(/\t/g, "    ").replace(/[^\x20-\x7E\xA0-\xFF]/g, "").replace(/\s+$/, "");
-    const lines = p.pastedList
-      .split(/\r?\n/)
-      .map(printable)
-      .flatMap((l) => (l.trim() ? (doc.splitTextToSize(l, WIDTH - 4) as string[]) : [" "]));
+    const lines = pastedLines(p, WIDTH - 4);
     const lineH = 5.4;
     let boxTop = y;
     for (const line of lines) {
@@ -424,7 +435,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
         doc.addPage();
         drawContinuedHeader();
         sectionLabel(`${title} — continued`);
-        doc.setFont("courier", "normal");
+        doc.setFont("courier", "bold");
         doc.setFontSize(12);
         boxTop = y;
       }
@@ -433,6 +444,180 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     }
     cell(LEFT, boxTop, WIDTH, y - boxTop + 1.5);
     y += 1.5;
+  };
+
+  /** Where to find a typed name list, printed after the signature */
+  const drawNameListNote = (p: ProductSummary) => {
+    if (p.nameList.length === 0) return;
+    ensure(6);
+    cell(LEFT, y, WIDTH, 6, [238, 242, 255]);
+    setFont("bold", 10.5, [55, 48, 163]);
+    doc.text(`Name list: ${p.nameList.length} players — see "Name list · #${p.index}" after the signature`, LEFT + 2, y + 4.1);
+    doc.setTextColor(0, 0, 0);
+    y += 6;
+  };
+
+  // ── Jersey + Shorts side by side: each row (specs, sizes, prints, names) lines up across both ──
+  const drawSet = (pair: ProductSummary[]) => {
+    const colW = WIDTH / 2;
+    const pad = 2;
+    type Block = { h: number; draw: (x: number, top: number) => void };
+    const empty: Block = { h: 0, draw: () => {} };
+
+    const row = (blocks: Block[]) => {
+      const h = Math.max(...blocks.map((b) => b.h));
+      if (h === 0) return;
+      ensure(h);
+      blocks.forEach((b, i) => {
+        cell(LEFT + i * colW, y, colW, h);
+        b.draw(LEFT + i * colW, y);
+      });
+      y += h;
+    };
+
+    const title = (p: ProductSummary): Block => ({
+      h: 7.4,
+      draw: (x, top) => {
+        cell(x, top, colW, 7.4, GREY_FILL);
+        setFont("bold", 11.5);
+        doc.text(`#${p.index} ${p.productType.toUpperCase()}`, x + pad, top + 5.3);
+        doc.text(`${p.totalQty} PCS`, x + colW - pad, top + 5.3, { align: "right" });
+      },
+    });
+
+    const specBlock = (p: ProductSummary): Block => {
+      const labelW = 33;
+      const picW = 15;
+      const rows = p.specs.map((spec) => {
+        const pic = spec.imageUrl ? specImages.get(spec.imageUrl) : null;
+        setFont("bold", 11);
+        const lines = doc.splitTextToSize(spec.value, colW - labelW - pad * 2 - (pic ? picW : 0)) as string[];
+        return { spec, pic, lines, h: Math.max(pic ? 13 : 6.2, lines.length * 4.7 + 1.5) };
+      });
+      return {
+        h: rows.reduce((sum, r) => sum + r.h, 0) + 1,
+        draw: (x, top) => {
+          let ry = top;
+          for (const { spec, pic, lines, h } of rows) {
+            setFont("normal", 11);
+            doc.text(spec.label, x + pad, ry + 4.7);
+            setFont("bold", 11);
+            doc.text(lines, x + pad + labelW, ry + 4.7);
+            if (pic) {
+              try {
+                const props = doc.getImageProperties(pic);
+                const scale = Math.min((picW - 2) / props.width, (h - 2) / props.height);
+                const format = (pic.includes("image/png") ? "PNG" : "JPEG") as "PNG" | "JPEG";
+                doc.addImage(pic, format, x + colW - picW, ry + 1, props.width * scale, props.height * scale);
+              } catch (e) {
+                console.warn("Could not add option picture to PDF:", e);
+              }
+            }
+            ry += h;
+          }
+        },
+      };
+    };
+
+    // Sizes as boxes: size on top, quantity under it
+    const sizeBlock = (p: ProductSummary): Block => {
+      const perRow = 6;
+      const boxW = colW / perRow;
+      const boxH = 13;
+      return {
+        h: Math.ceil(p.sizes.length / perRow) * boxH,
+        draw: (x, top) =>
+          p.sizes.forEach((sz, i) => {
+            const bx = x + (i % perRow) * boxW;
+            const by = top + Math.floor(i / perRow) * boxH;
+            cell(bx, by, boxW, 6, [243, 244, 246]);
+            cell(bx, by + 6, boxW, boxH - 6);
+            setFont("normal", sz.size.length > 4 ? 7 : 11);
+            doc.text(sz.size, bx + boxW / 2, by + 4.4, { align: "center" });
+            setFont("bold", 13);
+            doc.text(String(sz.quantity), bx + boxW / 2, by + 11.2, { align: "center" });
+          }),
+      };
+    };
+
+    const printBlock = (side: PrintSide | undefined): Block => {
+      if (!side) return empty;
+      const heading = side.side === "Goal Keeper" ? "GOAL KEEPER: YES" : `${side.side.toUpperCase()} PRINT: YES`;
+      setFont("normal", 11);
+      const text = [
+        ...(side.type ? (doc.splitTextToSize(`Type: ${side.type}`, colW - pad * 2) as string[]) : []),
+        ...(side.description ? (doc.splitTextToSize(`Notes: ${side.description.trim()}`, colW - pad * 2) as string[]) : []),
+      ];
+      const tileW = (colW - pad * 3) / 2;
+      const tileH = 14;
+      const tilesTop = 7 + text.length * 4.7 + 1;
+      return {
+        h: tilesTop + Math.ceil(side.images.length / 2) * (tileH + 2),
+        draw: (x, top) => {
+          setFont("bold", 11);
+          doc.text(heading, x + pad, top + 5);
+          setFont("normal", 11);
+          if (text.length) doc.text(text, x + pad, top + 9.9);
+          side.images.forEach((img, i) =>
+            drawTile(side, img, i, x + pad + (i % 2) * (tileW + pad), top + tilesTop + Math.floor(i / 2) * (tileH + 2), tileW, tileH)
+          );
+          doc.setTextColor(0, 0, 0);
+          doc.setDrawColor(0, 0, 0);
+        },
+      };
+    };
+
+    // Heading bar; kept on the same page as the specs and sizes under it
+    const [a, b] = pair;
+    const titles = pair.map(title);
+    const specs = pair.map(specBlock);
+    const sizes = pair.map(sizeBlock);
+    ensure(9.5 + 7.4 + Math.max(...specs.map((x) => x.h)) + Math.max(...sizes.map((x) => x.h)));
+    doc.setFillColor(...DARK_FILL);
+    doc.rect(LEFT, y, WIDTH, 9.5, "F");
+    setFont("bold", 13.5, [255, 255, 255]);
+    doc.text(`${a.productType.toUpperCase()} + ${b.productType.toUpperCase()}`, LEFT + 2.5, y + 6.4);
+    doc.text(
+      a.totalQty === b.totalQty ? countLabel(a.totalQty, "SET", "SETS") : `${a.totalQty} + ${b.totalQty} PCS`,
+      RIGHT - 2.5,
+      y + 6.4,
+      { align: "right" }
+    );
+    y += 9.5;
+
+    row(titles);
+    row(specs);
+    row(sizes);
+    row(pair.map((p) => printBlock(p.front)));
+    row(pair.map((p) => printBlock(p.back)));
+    row(pair.map((p) => printBlock(p.goalKeeper)));
+
+    // Pasted names side by side; lists too long for that go full width, one after the other
+    const lineH = 5.2;
+    doc.setFont("courier", "bold");
+    doc.setFontSize(12);
+    const lists = pair.map((p) => pastedLines(p, colW - pad * 2));
+    const longest = Math.max(...lists.map((l) => l.length));
+    if (longest > 40) {
+      pair.forEach(drawPastedList);
+    } else if (longest > 0) {
+      row(
+        lists.map((lines) => ({
+          h: lines.length ? 7.4 + lines.length * lineH + 2 : 0,
+          draw: (x, top) => {
+            if (!lines.length) return;
+            cell(x, top, colW, 7.4, GREY_FILL);
+            setFont("bold", 10.5);
+            doc.text("NAME LIST", x + pad, top + 5.2);
+            doc.setFont("courier", "bold");
+            doc.setFontSize(12);
+            lines.forEach((l, i) => doc.text(l, x + pad, top + 7.4 + 4.4 + i * lineH));
+          },
+        }))
+      );
+    }
+    pair.forEach(drawFiles);
+    pair.forEach(drawNameListNote);
   };
 
   // ── Build the document ──
@@ -446,7 +631,13 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     y += 14;
   }
 
-  for (const p of summary.products) {
+  for (const group of groupSets(summary.products)) {
+    if (group.length === 2) {
+      drawSet(group);
+      y += 5;
+      continue;
+    }
+    const [p] = group;
     // Keep the product heading together with its spec table where possible
     const specRows = Math.max(p.specs.length, p.sizes.length + 1);
     ensure(Math.min(12.5 + specRows * 5.8, 120));
@@ -462,14 +653,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     if (p.goalKeeper) drawPrinting(p, [p.goalKeeper]);
     drawFiles(p);
     drawPastedList(p);
-    if (p.nameList.length > 0) {
-      ensure(6);
-      cell(LEFT, y, WIDTH, 6, [238, 242, 255]);
-      setFont("bold", 10.5, [55, 48, 163]);
-      doc.text(`Name list: ${p.nameList.length} players — see "Name list · #${p.index}" after the signature`, LEFT + 2, y + 4.1);
-      doc.setTextColor(0, 0, 0);
-      y += 6;
-    }
+    drawNameListNote(p);
     y += 5;
   }
 
@@ -484,10 +668,17 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
   doc.text("SPECIAL NOTES / REMARKS:", LEFT + 2, y + 6);
   setFont("normal", 11.5);
   doc.text(remarkLines, LEFT + 2, y + 12);
-  setFont("bold", 10, [80, 80, 80]);
-  doc.text("TOTAL QUANTITY", LEFT + 124 + (WIDTH - 124) / 2, y + remarksH / 2 - 1.5, { align: "center" });
-  setFont("bold", 17);
-  doc.text(`${summary.grandTotal} PCS`, LEFT + 124 + (WIDTH - 124) / 2, y + remarksH / 2 + 4.5, { align: "center" });
+  const totalX = LEFT + 124 + (WIDTH - 124) / 2;
+  const totalY = y + remarksH / 2 - (summary.totalDetail ? 2.5 : 0);
+  setFont("bold", 10);
+  doc.text("TOTAL QUANTITY", totalX, totalY - 1.5, { align: "center" });
+  setFont("bold", summary.totalLabel.length > 12 ? 13 : 17);
+  doc.text(summary.totalLabel, totalX, totalY + 4.5, { align: "center" });
+  if (summary.totalDetail) {
+    setFont("bold", 9);
+    const detail = doc.splitTextToSize(summary.totalDetail, WIDTH - 128) as string[];
+    doc.text(detail.slice(0, 2), totalX, totalY + 8.8, { align: "center" });
+  }
   y += remarksH + 10;
 
   // Footer: Delivery Date & Name/Sign

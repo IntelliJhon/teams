@@ -190,7 +190,7 @@ export function OrderSheet({ summary, orderNumber }: { summary: OrderSummary; or
               <div className="bg-[#e5e7eb] border-b border-black px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase">
                 Name list (as pasted)
               </div>
-              <pre className="px-2 py-1 text-[9px] sm:text-[11px] font-mono whitespace-pre-wrap break-words text-gray-900">
+              <pre className="px-2 py-1 text-[9px] sm:text-[11px] font-mono font-bold whitespace-pre-wrap break-words text-black">
                 {p.pastedList}
               </pre>
             </div>
@@ -212,7 +212,8 @@ export function OrderSheet({ summary, orderNumber }: { summary: OrderSummary; or
         </div>
         <div className="col-span-4 p-1.5 flex flex-col justify-center items-center bg-gray-50">
           <span className="font-bold text-gray-600 uppercase text-[8px] sm:text-[10px]">Total quantity</span>
-          <span className="font-black text-sm sm:text-base">{summary.grandTotal} PCS</span>
+          <span className="font-black text-sm sm:text-base">{summary.totalLabel}</span>
+          {summary.totalDetail && <span className="block text-[8px] sm:text-[10px] font-bold">{summary.totalDetail}</span>}
         </div>
       </div>
 
