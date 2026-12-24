@@ -189,6 +189,7 @@ export function headerOfOrder(o: AdminOrder) {
     fromName: o.fromName,
     signName: o.signName,
     orderNo: o.orderNo,
+    orderId: o.orderId,
   };
 }
 

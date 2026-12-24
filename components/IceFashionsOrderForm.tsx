@@ -25,10 +25,8 @@ export function IceFashionsOrderForm({ onClose }: IceFashionsOrderFormProps) {
 
   const summary = buildOrderSummary(headerOf(useOrderStore.getState()), items);
 
-  // Order number is only for the printed form; keep it stable while the form is open
-  const [orderNumber] = useState(
-    () => `IF-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`
-  );
+  // The real number (00001…) is given when the order is submitted
+  const orderNumber = headerOf(useOrderStore.getState()).orderNo || "DRAFT";
 
   const handleDownloadPdf = async () => {
     setDownloading(true);

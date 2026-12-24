@@ -47,6 +47,7 @@ export interface OrderHeader {
   fromName?: string; // printed as FROM on the order form
   signName?: string; // printed as NAME/SIGN on the order form
   orderNo?: string; // order number 00001, 00002… given when the order is submitted
+  orderId?: string; // shown when an older order has no order number
 }
 
 export interface ProductCatalogItem {

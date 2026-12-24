@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import { OrderHeader, ProductImage, ProductLineItem } from "@/types";
-import { buildOrderSummary, countLabel, groupNamesBySize, groupSets, PrintSide, ProductSummary } from "@/lib/orderSummary";
+import { buildOrderSummary, countLabel, groupNamesBySize, pastedRows, groupSets, PrintSide, ProductSummary } from "@/lib/orderSummary";
 import { isPdfFile, pdfPreviewUrl } from "@/lib/fileHelpers";
 
 interface GeneratePdfProps {
@@ -75,7 +75,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const summary = buildOrderSummary(customer, items);
   // Order number given at submit (00001…); a draft PDF before submitting has none yet
-  const orderNumber = customer.orderNo || `IF-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const orderNumber = customer.orderNo || customer.orderId || "DRAFT";
 
   // Photos are fetched up front, in parallel
   const allImages: ProductImage[] = summary.products.flatMap((p) => [
@@ -127,19 +127,26 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     setFont("normal", 8.5);
     doc.text(`${COMPANY_ADDRESS} | Mob: 8086863111`, 105, 19, { align: "center" });
 
-    // No. & Date bar
-    cell(LEFT, 23, WIDTH, 8);
-    doc.line(105, 23, 105, 31);
-    setFont("bold", 9);
-    doc.text(`No: ${orderNumber}`, LEFT + 4, 28.5);
-    doc.text(`Date: ${summary.date}`, 109, 28.5);
+    // Date | order number (large, centred) | form name
+    const barH = 14;
+    const sideW = 44;
+    cell(LEFT, 23, WIDTH, barH);
+    doc.line(LEFT + sideW, 23, LEFT + sideW, 23 + barH);
+    setFont("bold", 8);
+    doc.text("DATE", LEFT + sideW / 2, 28, { align: "center" });
+    setFont("bold", 11.5);
+    doc.text(summary.date, LEFT + sideW / 2, 33.6, { align: "center" });
+    setFont("bold", 8);
+    doc.text("ORDER NO.", 105, 27, { align: "center" });
+    setFont("bold", 22);
+    doc.text(orderNumber, 105, 35, { align: "center" });
     doc.setFillColor(...DARK_FILL);
-    doc.rect(RIGHT - 30, 23, 30, 8, "F");
-    setFont("bold", 8, [255, 255, 255]);
-    doc.text("ORDER FORM", RIGHT - 15, 28.3, { align: "center" });
+    doc.rect(RIGHT - sideW, 23, sideW, barH, "F");
+    setFont("bold", 11, [255, 255, 255]);
+    doc.text("ORDER FORM", RIGHT - sideW / 2, 31.4, { align: "center" });
 
     // Customer details, then From (and branch / marketing when picked)
-    let lineY = 37;
+    let lineY = 43;
     const labelled = (label: string, text: string, maxLines: number) => {
       setFont("bold", 12);
       doc.text(label, LEFT, lineY);
@@ -178,7 +185,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
   const drawContinuedHeader = () => {
     setFont("bold", 11);
     doc.text(COMPANY_NAME, LEFT, 12);
-    setFont("normal", 8, [90, 90, 90]);
+    setFont("bold", 10.5);
     doc.text(`Order ${orderNumber} · ${summary.customerName || ""} (continued)`, RIGHT, 12, { align: "right" });
     doc.setDrawColor(0, 0, 0);
     doc.setLineWidth(0.4);
@@ -270,41 +277,84 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     }
   };
 
-  // ── Name list grouped by size, three players per line; headings repeat on every page ──
-  const drawNameList = (p: ProductSummary) => {
-    if (p.nameList.length === 0) return;
-    const title = `Name list · #${p.index} ${p.productType} (${p.nameList.length} players)`;
-    ensure(16);
-    sectionLabel(title);
-    const sizeColW = 20;
-    const perLine = 3;
-    const colW = (WIDTH - sizeColW) / perLine;
-    const rowH = 7.4;
+  // The PDF font only has Latin letters: drop emojis / other scripts (they print as garbage)
+  const printable = (l: string) => l.replace(/\t/g, "    ").replace(/[^\x20-\x7E\xA0-\xFF]/g, "").replace(/\s+$/, "");
 
-    for (const g of groupNamesBySize(p.nameList)) {
-      for (let i = 0; i < g.players.length; i += perLine) {
+  // ── Name list sheet: one player per row, large capitals; headings repeat on every page ──
+  const drawNameSheet = (p: ProductSummary) => {
+    const typed = p.nameList.length > 0;
+    // Typed names have known columns; a pasted list is printed as it was pasted, only in capitals
+    const tables: { header?: string[]; rows: string[][]; mono: boolean }[] = [];
+    if (typed) {
+      tables.push({
+        header: ["NAME", "NUMBER", "SIZE"],
+        rows: groupNamesBySize(p.nameList).flatMap((g) => g.players.map((pl) => [pl.name || "—", pl.number || "–", g.size])),
+        mono: false,
+      });
+    }
+    if (p.pastedList) {
+      const rows = pastedRows(p.pastedList);
+      // Lists lined up with spaces keep a fixed-width font so their columns stay straight
+      tables.push({ rows, mono: rows.every((r) => r.length === 1) && /\S {2,}\S/.test(p.pastedList) });
+    }
+
+    const title = `#${p.index} ${p.productType} — name list`;
+    const right = typed ? `${p.nameList.length} PLAYERS` : `${p.totalQty} PCS`;
+    const size = 14;
+    const rowH = 9;
+    const heading = (header: string[] | undefined, widths: number[], continued: boolean) => {
+      doc.setFillColor(...DARK_FILL);
+      doc.rect(LEFT, y, WIDTH, 9.5, "F");
+      setFont("bold", 13, [255, 255, 255]);
+      doc.text(`${title}${continued ? " (continued)" : ""}`.toUpperCase().replace("—", "-"), LEFT + 2.5, y + 6.4);
+      doc.text(right, RIGHT - 2.5, y + 6.4, { align: "right" });
+      y += 9.5;
+      if (!header) return;
+      let x = LEFT;
+      header.forEach((h, i) => {
+        cell(x, y, widths[i], 7.4, GREY_FILL);
+        setFont("bold", 11);
+        doc.text(h, x + 3, y + 5.2);
+        x += widths[i];
+      });
+      y += 7.4;
+    };
+
+    for (const t of tables) {
+      const font = () => {
+        setFont("bold", size);
+        if (t.mono) doc.setFont("courier", "bold");
+      };
+      font();
+      const rows = t.rows.map((r) => r.map((c) => printable(c).toUpperCase()));
+      const count = Math.max(1, ...rows.map((r) => r.length), t.header?.length ?? 0);
+      // Columns as wide as their longest text, stretched or squeezed to the page width
+      const natural = Array.from({ length: count }, (_, i) =>
+        Math.max(16, ...rows.map((r) => doc.getTextWidth(r[i] ?? "") + 8), t.header ? 26 : 0)
+      );
+      const sum = natural.reduce((a, b) => a + b, 0);
+      const widths = natural.map((w) => (sum < WIDTH ? w + (WIDTH - sum) / count : (w * WIDTH) / sum));
+
+      ensure(9.5 + 7.4 + rowH * Math.min(3, rows.length));
+      heading(t.header, widths, false);
+      for (const r of rows) {
+        font();
+        const cells = widths.map((w, i) => doc.splitTextToSize(r[i] ?? "", w - 6) as string[]);
+        const h = rowH + (Math.max(...cells.map((c) => c.length)) - 1) * 6;
         const pageBefore = doc.getNumberOfPages();
-        ensure(rowH);
-        const newPage = doc.getNumberOfPages() !== pageBefore;
-        if (newPage) sectionLabel(`${title} — continued`);
-        const showSize = i === 0 || newPage;
-        cell(LEFT, y, sizeColW, rowH);
-        cell(LEFT + sizeColW, y, WIDTH - sizeColW, rowH);
-        if (showSize) {
-          setFont("bold", 11.5);
-          doc.text(i === 0 ? `${g.size}  × ${g.players.length}` : `${g.size} (cont.)`, LEFT + 2, y + 5.2);
-        }
-        g.players.slice(i, i + perLine).forEach((pl, k) => {
-          const x = LEFT + sizeColW + k * colW + 2;
-          setFont("bold", 11.5);
-          doc.text(pl.number || "–", x, y + 5.2);
-          setFont("bold", 11.5);
-          const name = doc.splitTextToSize((pl.name || "—").toUpperCase(), colW - 14) as string[];
-          doc.text(name[0] || "", x + 11, y + 5.2);
+        ensure(h);
+        if (doc.getNumberOfPages() !== pageBefore) heading(t.header, widths, true);
+        font();
+        let x = LEFT;
+        cells.forEach((c, i) => {
+          cell(x, y, widths[i], h);
+          doc.text(c, x + 3, y + 6.3);
+          x += widths[i];
         });
-        y += rowH;
+        y += h;
       }
     }
+    y += 6;
   };
 
   /** One photo / PDF tile with its position, linked to the full file */
@@ -406,55 +456,14 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     y += h;
   };
 
-  /** Pasted list as printable lines for a width (set the font first) */
-  const pastedLines = (p: ProductSummary, width: number): string[] => {
-    if (!p.pastedList) return [];
-    // The PDF font only has Latin letters: drop emojis / other scripts (they print as garbage)
-    const printable = (l: string) => l.replace(/\t/g, "    ").replace(/[^\x20-\x7E\xA0-\xFF]/g, "").replace(/\s+$/, "");
-    return p.pastedList
-      .split(/\r?\n/)
-      .map(printable)
-      .flatMap((l) => (l.trim() ? (doc.splitTextToSize(l, width) as string[]) : [" "]));
-  };
-
-  // ── Name list exactly as pasted, line by line, over as many pages as needed ──
-  const drawPastedList = (p: ProductSummary) => {
-    if (!p.pastedList) return;
-    const title = `Name list (as pasted) · #${p.index} ${p.productType}`;
-    ensure(14);
-    sectionLabel(title);
-    doc.setFont("courier", "bold");
-    doc.setFontSize(12);
-    const lines = pastedLines(p, WIDTH - 4);
-    const lineH = 5.4;
-    let boxTop = y;
-    for (const line of lines) {
-      if (y + lineH > BOTTOM_LIMIT) {
-        // Close this page's box, continue on the next page
-        cell(LEFT, boxTop, WIDTH, y - boxTop + 1.5);
-        doc.addPage();
-        drawContinuedHeader();
-        sectionLabel(`${title} — continued`);
-        doc.setFont("courier", "bold");
-        doc.setFontSize(12);
-        boxTop = y;
-      }
-      doc.text(line, LEFT + 2, y + 4.4);
-      y += lineH;
-    }
-    cell(LEFT, boxTop, WIDTH, y - boxTop + 1.5);
-    y += 1.5;
-  };
-
-  /** Where to find a typed name list, printed after the signature */
-  const drawNameListNote = (p: ProductSummary) => {
-    if (p.nameList.length === 0) return;
-    ensure(6);
-    cell(LEFT, y, WIDTH, 6, [238, 242, 255]);
-    setFont("bold", 10.5, [55, 48, 163]);
-    doc.text(`Name list: ${p.nameList.length} players — see "Name list · #${p.index}" after the signature`, LEFT + 2, y + 4.1);
-    doc.setTextColor(0, 0, 0);
-    y += 6;
+  /** The names themselves are on their own sheet at the back */
+  const drawNameListNote = (group: ProductSummary[]) => {
+    if (!group.some((p) => p.nameList.length > 0 || p.pastedList)) return;
+    ensure(7.4);
+    cell(LEFT, y, WIDTH, 7.4, GREY_FILL);
+    setFont("bold", 10.5);
+    doc.text("NAME LIST: see the name list sheet at the back", LEFT + 2, y + 5.2);
+    y += 7.4;
   };
 
   // ── Jersey + Shorts side by side: each row (specs, sizes, prints, names) lines up across both ──
@@ -592,32 +601,8 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     row(pair.map((p) => printBlock(p.back)));
     row(pair.map((p) => printBlock(p.goalKeeper)));
 
-    // Pasted names side by side; lists too long for that go full width, one after the other
-    const lineH = 5.2;
-    doc.setFont("courier", "bold");
-    doc.setFontSize(12);
-    const lists = pair.map((p) => pastedLines(p, colW - pad * 2));
-    const longest = Math.max(...lists.map((l) => l.length));
-    if (longest > 40) {
-      pair.forEach(drawPastedList);
-    } else if (longest > 0) {
-      row(
-        lists.map((lines) => ({
-          h: lines.length ? 7.4 + lines.length * lineH + 2 : 0,
-          draw: (x, top) => {
-            if (!lines.length) return;
-            cell(x, top, colW, 7.4, GREY_FILL);
-            setFont("bold", 10.5);
-            doc.text("NAME LIST", x + pad, top + 5.2);
-            doc.setFont("courier", "bold");
-            doc.setFontSize(12);
-            lines.forEach((l, i) => doc.text(l, x + pad, top + 7.4 + 4.4 + i * lineH));
-          },
-        }))
-      );
-    }
     pair.forEach(drawFiles);
-    pair.forEach(drawNameListNote);
+    drawNameListNote(pair);
   };
 
   // ── Build the document ──
@@ -652,8 +637,7 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
     drawPrinting(p);
     if (p.goalKeeper) drawPrinting(p, [p.goalKeeper]);
     drawFiles(p);
-    drawPastedList(p);
-    drawNameListNote(p);
+    drawNameListNote([p]);
     y += 5;
   }
 
@@ -695,17 +679,13 @@ export async function generateIceFashionsPdf({ customer, items, baseUrl }: Gener
   doc.line(138, y + 1, RIGHT, y + 1);
   y += 8;
 
-  // Name lists come last so the order details stay together on the first page(s)
-  const withNames = summary.products.filter((p) => p.nameList.length > 0);
-  withNames.forEach((p, i) => {
-    if (i === 0) {
-      doc.addPage();
-      drawContinuedHeader();
-    } else {
-      y += 4;
-    }
-    drawNameList(p);
-  });
+  // Name lists come last, on their own sheet
+  const withNames = summary.products.filter((p) => p.nameList.length > 0 || p.pastedList);
+  if (withNames.length > 0) {
+    doc.addPage();
+    drawContinuedHeader();
+    withNames.forEach(drawNameSheet);
+  }
 
   // Page numbers on every page
   const pages = doc.getNumberOfPages();

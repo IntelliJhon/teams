@@ -348,3 +348,20 @@ export function groupSets(products: ProductSummary[]): ProductSummary[][] {
     .filter((p) => !taken.has(p))
     .map((p) => (partner.has(p) ? [p, partner.get(p)!] : [p]));
 }
+
+/**
+ * A pasted name list as rows, without guessing what each part means. Columns are split only
+ * where the paste itself has them: Excel tabs, or the same separator the same number of times
+ * on every line. Anything else stays one line, with uneven separators spaced out to read easily.
+ */
+export function pastedRows(text: string): string[][] {
+  const lines = text.split(/\r?\n/).map((l) => l.replace(/\s+$/, "")).filter((l) => l.trim());
+  if (lines.some((l) => l.includes("\t"))) return lines.map((l) => l.split("\t").map((c) => c.trim()));
+  for (const sep of [":", "|", ",", ";"]) {
+    const counts = lines.map((l) => l.split(sep).length - 1);
+    if (!counts.length || Math.min(...counts) < 2) continue;
+    if (counts.every((c) => c === counts[0])) return lines.map((l) => l.split(sep).map((c) => c.trim()));
+    return lines.map((l) => [l.split(sep).map((c) => c.trim()).join(`  ${sep}  `)]);
+  }
+  return lines.map((l) => [l]);
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { COMPANY_ADDRESS, COMPANY_NAME } from "@/lib/generateIceFashionsPdf";
-import { OrderSummary, groupNamesBySize } from "@/lib/orderSummary";
+import { OrderSummary, groupNamesBySize, pastedRows } from "@/lib/orderSummary";
 import { isPdfFile, previewSrc } from "@/lib/fileHelpers";
 
 /** The ICE FASHIONS order form drawn from an order summary (used by View Form and the admin panel) */
@@ -10,10 +10,6 @@ export function OrderSheet({ summary, orderNumber }: { summary: OrderSummary; or
     <div id="ice-fashions-form" className="w-full border-2 border-black p-2.5 sm:p-4 box-border">
       {/* 1. Header Section */}
       <div className="flex items-center justify-between gap-2 mb-2 sm:mb-3">
-        <div className="text-[11px] sm:text-xs font-bold whitespace-nowrap">
-          NO. <span className="font-normal border-b border-dotted border-black px-1">{orderNumber}</span>
-        </div>
-
         <div className="border-2 border-black rounded-lg px-2 sm:px-6 py-0.5 text-center">
           <span className="text-sm sm:text-lg font-black tracking-wider uppercase font-sans">
             {COMPANY_NAME}
@@ -24,6 +20,11 @@ export function OrderSheet({ summary, orderNumber }: { summary: OrderSummary; or
         <div className="bg-[#222222] text-white px-2 sm:px-3 py-1 text-[9px] sm:text-[11px] font-black tracking-wider uppercase whitespace-nowrap">
           ORDER FORM
         </div>
+      </div>
+
+      <div className="border border-black text-center py-1 mb-2">
+        <span className="block text-[8px] sm:text-[10px] font-bold">ORDER NO.</span>
+        <span className="block text-xl sm:text-2xl font-black leading-tight">{orderNumber}</span>
       </div>
 
       {/* 2. CUSTOMER & DATE, then FROM (and branch / marketing) */}
@@ -185,20 +186,9 @@ export function OrderSheet({ summary, orderNumber }: { summary: OrderSummary; or
             </div>
           )}
 
-          {p.pastedList && (
-            <div className="border-t border-black">
-              <div className="bg-[#e5e7eb] border-b border-black px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase">
-                Name list (as pasted)
-              </div>
-              <pre className="px-2 py-1 text-[9px] sm:text-[11px] font-mono font-bold whitespace-pre-wrap break-words text-black">
-                {p.pastedList}
-              </pre>
-            </div>
-          )}
-
-          {p.nameList.length > 0 && (
-            <div className="px-2 py-1 bg-indigo-50 text-indigo-900 text-[9px] sm:text-[10px] font-bold border-t border-black">
-              Name list: {p.nameList.length} players — see below
+          {(p.nameList.length > 0 || p.pastedList) && (
+            <div className="px-2 py-1 bg-[#e5e7eb] text-[9px] sm:text-[10px] font-bold border-t border-black">
+              Name list: see below
             </div>
           )}
         </div>
@@ -233,6 +223,32 @@ export function OrderSheet({ summary, orderNumber }: { summary: OrderSummary; or
           </span>
         </div>
       </div>
+
+          {/* Pasted name lists, in capitals */}
+          {summary.products.filter((p) => p.pastedList).map((p) => {
+            const rows = pastedRows(p.pastedList);
+            const cols = Math.max(1, ...rows.map((r) => r.length));
+            return (
+              <div key={`pasted-${p.index}`} className="border border-black mt-3">
+                <div className="bg-[#222222] text-white px-1.5 py-1 text-[10px] sm:text-xs font-bold uppercase">
+                  #{p.index} {p.productType} - name list
+                </div>
+                <table className="w-full text-xs sm:text-sm font-bold uppercase text-black">
+                  <tbody>
+                    {rows.map((r, i) => (
+                      <tr key={i} className="border-t border-gray-400">
+                        {Array.from({ length: cols }, (_, c) => (
+                          <td key={c} className="px-2 py-1 border-l first:border-l-0 border-gray-400 whitespace-pre-wrap break-words">
+                            {r[c] ?? ""}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })}
 
           {/* Name list grouped by size */}
           {summary.products.filter((p) => p.nameList.length > 0).map((p) => (
