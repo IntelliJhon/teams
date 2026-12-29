@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useOrderStore } from "@/store/order-store";
-import { getInvoice, ApiError } from "@/lib/api";
+import { toast } from "sonner";
 
 export default function ConfirmationContent() {
   const searchParams = useSearchParams();
@@ -13,27 +13,10 @@ export default function ConfirmationContent() {
 
   const clearOrder = useOrderStore((s) => s.clearOrder);
 
-  const [invoiceLoading, setInvoiceLoading] = useState(false);
-  const [invoiceError, setInvoiceError] = useState<string | null>(null);
-
   // Clear the cart on mount — order is submitted or updated
   useEffect(() => {
     clearOrder();
   }, [clearOrder]);
-
-  const handleDownloadInvoice = async () => {
-    setInvoiceError(null);
-    setInvoiceLoading(true);
-    try {
-      await getInvoice(orderId, invoiceToken);
-    } catch (err) {
-      const msg =
-        err instanceof ApiError ? err.message : "Could not download invoice.";
-      setInvoiceError(msg);
-    } finally {
-      setInvoiceLoading(false);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-5 py-10 text-center">
@@ -73,34 +56,19 @@ export default function ConfirmationContent() {
           </div>
         )}
 
-        {/* Invoice download if available */}
+        {/* Order PDF. `download` keeps the user on this page even if the PDF can't be made */}
         {invoiceToken && (
-          <button
-            onClick={handleDownloadInvoice}
-            disabled={invoiceLoading}
-            className="w-full py-3 bg-white border border-emerald-600 text-emerald-700 rounded-2xl font-bold text-xs shadow-xs active:scale-95 transition-all disabled:opacity-60 flex items-center justify-center gap-2 mb-3 cursor-pointer"
+          <a
+            href={`/api/invoice/${encodeURIComponent(orderId)}?token=${encodeURIComponent(invoiceToken)}`}
+            download
+            onClick={() => toast.info("Making the order PDF. It takes a few seconds…", { duration: 8000 })}
+            className="w-full py-3 bg-white border border-emerald-600 text-emerald-700 rounded-2xl font-bold text-xs shadow-xs active:scale-95 transition-all flex items-center justify-center gap-2 mb-3 cursor-pointer no-underline"
           >
-            {invoiceLoading ? (
-              <>
-                <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth={4} />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                </svg>
-                <span>Downloading…</span>
-              </>
-            ) : (
-              <>
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                <span>Download Invoice</span>
-              </>
-            )}
-          </button>
-        )}
-
-        {invoiceError && (
-          <p className="mb-3 text-xs text-red-500 font-medium">{invoiceError}</p>
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Download order PDF</span>
+          </a>
         )}
 
         {/* Done Button — Direct link to WhatsApp chat */}

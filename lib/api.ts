@@ -120,38 +120,6 @@ export async function updateOrder(
 }
 
 /**
- * Trigger invoice download. Returns a Blob for the PDF.
- */
-export async function getInvoice(
-  orderId: string,
-  token: string
-): Promise<void> {
-  const url = `/api/invoice/${orderId}?token=${encodeURIComponent(token)}`;
-  let response: Response;
-
-  try {
-    response = await fetch(url);
-  } catch {
-    throw new ApiError(
-      "Network error — could not download invoice.",
-      true
-    );
-  }
-
-  if (!response.ok) {
-    throw new ApiError(`Could not download invoice (${response.status})`, true, response.status);
-  }
-
-  const blob = await response.blob();
-  const objectUrl = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = objectUrl;
-  a.download = `invoice-${orderId}.pdf`;
-  a.click();
-  URL.revokeObjectURL(objectUrl);
-}
-
-/**
  * Upload a single image file to n8n.
  */
 // Vercel refuses request bodies over 4.5 MB, so bigger files go straight to Cloudinary

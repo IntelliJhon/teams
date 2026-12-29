@@ -73,7 +73,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       orderId: raw?.orderId || raw?.id || body.orderId,
       editToken: raw?.editToken || raw?.token || "",
-      invoiceToken: raw?.invoiceToken || raw?.token || "",
+      // n8n replies with the saved sheet row, so the name there is invoice_token
+      invoiceToken: raw?.invoiceToken || raw?.invoice_token || raw?.token || "",
       ...raw,
     });
   } catch (err: any) {
