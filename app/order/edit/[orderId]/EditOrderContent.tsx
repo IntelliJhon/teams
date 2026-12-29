@@ -144,7 +144,8 @@ export default function EditOrderContent() {
             marketingPerson: fetched.marketingPerson || "",
             fromName: fetched.fromName || "",
             signName: fetched.signName || "",
-            orderNo: fetched.orderNo || "",
+            // The Google Sheet drops the leading zeros (00001 is saved as 1)
+            orderNo: fetched.orderNo ? String(fetched.orderNo).padStart(5, "0") : "",
           },
           cleanItems,
           orderId,
